@@ -34,7 +34,7 @@ jobs:
         run: flutter pub get
 
       - name: Build web
-        run: flutter build web --release --base-href "/kayip_esyaa/"
+        run: flutter build web --release --base-href "/kayp_esyaa/"
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
