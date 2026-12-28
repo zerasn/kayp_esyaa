@@ -282,23 +282,14 @@ class _ProfilSayfasiState extends State<ProfilSayfasi> {
     );
   }
 
-  Widget _kutu(List<Widget> satirlar) {
-    final cocuklar = <Widget>[];
-    for (var i = 0; i < satirlar.length; i++) {
-      if (i > 0) cocuklar.add(const Divider(height: 1, color: _cizgi));
-      cocuklar.add(satirlar[i]);
+   Widget _kutu(List<Widget> satirlar) {
+    final cocuklar = <Widget>[const Divider(height: 1, color: _cizgi)];
+    for (final satir in satirlar) {
+      cocuklar.add(satir);
+      cocuklar.add(const Divider(height: 1, color: _cizgi));
     }
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: _cizgi),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(children: cocuklar),
-    );
+    return Column(children: cocuklar);
   }
-
   Widget _alan(Widget alan) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -324,7 +315,7 @@ class _ProfilSayfasiState extends State<ProfilSayfasi> {
     );
   }
 
-  Widget _uyelikKarti() {
+   Widget _uyelikKarti() {
     final ad = _ad.text.trim();
     final eposta = _kullanici?.email ?? '';
     final ozet = <String>[
@@ -337,107 +328,71 @@ class _ProfilSayfasiState extends State<ProfilSayfasi> {
         : (eposta.isNotEmpty ? eposta[0].toUpperCase() : '?');
     final teslim = _ilanlarim.where((i) => i['teslim_edildi'] == true).length;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: _cizgi),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          Container(
-            color: morRengi,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            child: const Row(
-              children: [
-                MakuLogo(yukseklik: 18),
-                Spacer(),
-                Text(
-                  'ÜYELİK KARTI',
-                  style: TextStyle(
-                    color: Colors.white70,
-                    fontSize: 11,
-                    letterSpacing: 1.6,
-                    fontWeight: FontWeight.w600,
-                  ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 64,
+              height: 64,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: morRengi,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                bas,
+                style: const TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
                 ),
-              ],
+              ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 64,
-                  height: 64,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: morRengi.withAlpha(20),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: morRengi.withAlpha(60)),
-                  ),
-                  child: Text(
-                    bas,
-                    style: const TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.w700,
-                      color: morRengi,
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    ad.isEmpty ? 'Adını ekle' : ad,
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                      color: ad.isEmpty ? Colors.black38 : Colors.black87,
                     ),
                   ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        ad.isEmpty ? 'Adını ekle' : ad,
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w800,
-                          color: ad.isEmpty ? Colors.black38 : Colors.black87,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        ozet.isEmpty
-                            ? 'Bilgilerini aşağıdan tamamlayabilirsin'
-                            : ozet,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: Colors.black54,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        eposta,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: Colors.black38,
-                        ),
-                      ),
-                    ],
+                  const SizedBox(height: 2),
+                  Text(
+                    ozet.isEmpty
+                        ? 'Bilgilerini aşağıdan tamamlayabilirsin'
+                        : ozet,
+                    style: const TextStyle(fontSize: 13, color: Colors.black54),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 4),
+                  Text(
+                    eposta,
+                    style: const TextStyle(fontSize: 12, color: Colors.black38),
+                  ),
+                ],
+              ),
             ),
+          ],
+        ),
+        const SizedBox(height: 18),
+        const Divider(height: 1, color: _cizgi),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Row(
+            children: [
+              _istatistik('${_ilanlarim.length}', 'İlan'),
+              _istatistik('$teslim', 'Teslim edilen'),
+              _istatistik(_uyelikTarihi(), 'Üyelik'),
+            ],
           ),
-          const Divider(height: 1, color: _cizgi),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Row(
-              children: [
-                _istatistik('${_ilanlarim.length}', 'İlan'),
-                _istatistik('$teslim', 'Teslim edilen'),
-                _istatistik(_uyelikTarihi(), 'Üyelik'),
-              ],
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 

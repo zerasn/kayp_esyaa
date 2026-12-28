@@ -64,12 +64,11 @@ Color _durumRengi(Map<String, dynamic> k) {
 Widget _panel({required Widget child, Color? renk}) {
   return Container(
     width: double.infinity,
-    margin: const EdgeInsets.only(bottom: 12),
-    padding: const EdgeInsets.all(14),
+    margin: const EdgeInsets.only(bottom: 16),
+    padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
     decoration: BoxDecoration(
-      color: renk ?? Colors.white,
-      borderRadius: BorderRadius.circular(12),
-      border: Border.all(color: _cizgi),
+      color: renk,
+      border: const Border(left: BorderSide(color: morRengi, width: 3)),
     ),
     child: child,
   );
@@ -463,80 +462,67 @@ class _MesajlarimSayfasiState extends State<MesajlarimSayfasi> {
     }
   }
 
-  Widget _satir(Map<String, dynamic> k, bool sahipMi) {
+   Widget _satir(Map<String, dynamic> k, bool sahipMi) {
     final ilan = _ilanlar[k['ilan_id']];
     final digerId = (sahipMi ? k['talep_id'] : k['sahip_id']) as String;
     final ad = _adlar[digerId] ?? 'Kullanıcı';
     final baslik = ilan == null ? 'İlan' : '${ilan['baslik']}';
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Material(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: () async {
-            await Navigator.push<void>(
-              context,
-              yumusakGecis<void>(KonusmaSayfasi(konusmaId: k['id'] as String)),
-            );
-            _yukle();
-          },
-          child: Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: _cizgi),
+    return InkWell(
+      onTap: () async {
+        await Navigator.push<void>(
+          context,
+          yumusakGecis<void>(KonusmaSayfasi(konusmaId: k['id'] as String)),
+        );
+        _yukle();
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 4),
+        decoration: const BoxDecoration(
+          border: Border(bottom: BorderSide(color: _cizgi)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 10,
+              height: 10,
+              decoration: BoxDecoration(
+                color: _durumRengi(k),
+                shape: BoxShape.circle,
+              ),
             ),
-            child: Row(
-              children: [
-                Container(
-                  width: 10,
-                  height: 10,
-                  decoration: BoxDecoration(
-                    color: _durumRengi(k),
-                    shape: BoxShape.circle,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    baslik,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        baslik,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '$ad • ${_durumMetni(k, sahipMi)}',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: Colors.black54,
-                        ),
-                      ),
-                    ],
+                  const SizedBox(height: 2),
+                  Text(
+                    '$ad • ${_durumMetni(k, sahipMi)}',
+                    style: const TextStyle(fontSize: 13, color: Colors.black54),
                   ),
-                ),
-                Text(
-                  _zamanYaz(k['guncelleme']),
-                  style: const TextStyle(fontSize: 11, color: Colors.black38),
-                ),
-                const Icon(Icons.chevron_right, color: Colors.black38),
-              ],
+                ],
+              ),
             ),
-          ),
+            Text(
+              _zamanYaz(k['guncelleme']),
+              style: const TextStyle(fontSize: 11, color: Colors.black38),
+            ),
+            const Icon(Icons.chevron_right, color: Colors.black38),
+          ],
         ),
       ),
     );
   }
-
   Widget _liste(List<Map<String, dynamic>> liste, bool sahipMi, String bos) {
     if (_yukleniyor) return const Center(child: CircularProgressIndicator());
     if (_hata != null) {
