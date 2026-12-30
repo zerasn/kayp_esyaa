@@ -40,14 +40,14 @@ class KayipEsyaApp extends StatelessWidget {
         filledButtonTheme: FilledButtonThemeData(
           style: FilledButton.styleFrom(
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(10),
             ),
           ),
         ),
         outlinedButtonTheme: OutlinedButtonThemeData(
           style: OutlinedButton.styleFrom(
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(10),
             ),
           ),
         ),
@@ -105,6 +105,8 @@ const Color morAcik = Color(0xFF8E5CC9);
 const Color kayipRengi = Color(0xFFE5486A);
 const Color bulunduRengi = Color(0xFF0E9F8E);
 const Color cizgiRengi = Color(0xFFE8E2EF);
+const Color koyuYazi = Color(0xFF222222);
+const Color griYazi = Color(0xFF717171);
 
 const List<String> kategoriler = [
   'Telefon',
@@ -118,12 +120,12 @@ const List<String> kategoriler = [
 
 const Map<String, IconData> kategoriIkonlari = {
   'Telefon': Icons.smartphone,
-  'Cüzdan': Icons.account_balance_wallet,
-  'Anahtar': Icons.vpn_key,
-  'Çanta': Icons.backpack,
-  'Giyim': Icons.checkroom,
-  'Kitap': Icons.menu_book,
-  'Diğer': Icons.category,
+  'Cüzdan': Icons.account_balance_wallet_outlined,
+  'Anahtar': Icons.vpn_key_outlined,
+  'Çanta': Icons.backpack_outlined,
+  'Giyim': Icons.checkroom_outlined,
+  'Kitap': Icons.menu_book_outlined,
+  'Diğer': Icons.category_outlined,
 };
 
 // Fotoğrafı olmayan ilanlarda kategoriye göre görünen renk geçişleri
@@ -271,7 +273,7 @@ class Ortala extends StatelessWidget {
   final Widget child;
   final double genislik;
 
-  const Ortala({super.key, required this.child, this.genislik = 1100});
+  const Ortala({super.key, required this.child, this.genislik = 1180});
 
   @override
   Widget build(BuildContext context) {
@@ -498,6 +500,74 @@ class IlanGorseli extends StatelessWidget {
   }
 }
 
+// Kategori sırasındaki simgeli sekme (Airbnb tarzı)
+class KategoriSekmesi extends StatefulWidget {
+  final String ad;
+  final IconData ikon;
+  final bool secili;
+  final VoidCallback onTap;
+
+  const KategoriSekmesi({
+    super.key,
+    required this.ad,
+    required this.ikon,
+    required this.secili,
+    required this.onTap,
+  });
+
+  @override
+  State<KategoriSekmesi> createState() => _KategoriSekmesiState();
+}
+
+class _KategoriSekmesiState extends State<KategoriSekmesi> {
+  bool _ust = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final aktif = widget.secili;
+    final renk = aktif ? morRengi : (_ust ? koyuYazi : griYazi);
+
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _ust = true),
+      onExit: (_) => setState(() => _ust = false),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          padding: const EdgeInsets.fromLTRB(4, 10, 4, 10),
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                color: aktif
+                    ? morRengi
+                    : (_ust ? const Color(0xFFDDDDDD) : Colors.transparent),
+                width: 2,
+              ),
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(widget.ikon, size: 26, color: renk),
+              const SizedBox(height: 6),
+              Text(
+                widget.ad,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: aktif ? FontWeight.w700 : FontWeight.w600,
+                  color: renk,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 // ---------------------------------------------------------------
 // ANA SAYFA
 // ---------------------------------------------------------------
@@ -537,7 +607,7 @@ class _AnaSayfaState extends State<AnaSayfa> {
     super.initState();
     _authAbonelik = Supabase.instance.client.auth.onAuthStateChange.listen((veri) {
       if (!mounted) return;
-      setState(() {}); // giriş/çıkışta başlıktaki butonu yenile
+      setState(() {}); // giriş/çıkışta profil düğmesini yenile
       // Şifre yenileme linkinden gelindiyse yeni şifre sayfasını aç
       if (veri.event == AuthChangeEvent.passwordRecovery) {
         Navigator.push<void>(
@@ -625,14 +695,6 @@ class _AnaSayfaState extends State<AnaSayfa> {
       }
       return true;
     }).toList();
-  }
-
-  // Bir kategorideki teslim edilmemiş ilan sayısı (null: hepsi)
-  int _kategoriAdedi(String? kategori) {
-    return _ilanlar
-        .where((i) =>
-            !i.teslimEdildi && (kategori == null || i.kategori == kategori))
-        .length;
   }
 
   // Konumu işaretlenmiş ilanları harita noktalarına çevirir
@@ -728,7 +790,7 @@ class _AnaSayfaState extends State<AnaSayfa> {
                         children: [
                           const Expanded(
                             child: Text(
-                              'Filtrele',
+                              'Filtreler',
                               style: TextStyle(
                                 fontSize: 22,
                                 fontWeight: FontWeight.w800,
@@ -797,233 +859,504 @@ class _AnaSayfaState extends State<AnaSayfa> {
     );
   }
 
-  Widget _profilButonu() {
-    final girisVar = Supabase.instance.client.auth.currentSession != null;
-    if (!girisVar) {
-      return TextButton.icon(
-        onPressed: () => girisGerekli(context),
-        icon: const Icon(Icons.login, color: Colors.white),
-        label: const Text(
-          'Giriş yap',
-          style: TextStyle(color: Colors.white),
-        ),
-      );
-    }
-    return IconButton(
-      tooltip: 'Profilim',
-      icon: const Icon(Icons.account_circle, color: Colors.white, size: 30),
-      onPressed: () => Navigator.push<void>(
-        context,
-        yumusakGecis<void>(const ProfilSayfasi()),
-      ),
-    );
-  }
+  // ---- Üst çubuk parçaları ----
 
-  Widget _daire(double boyut, int alfa) {
-    return IgnorePointer(
-      child: Container(
-        width: boyut,
-        height: boyut,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: Colors.white.withAlpha(alfa),
-        ),
-      ),
-    );
-  }
-
-  Widget _baslikBolumu() {
-    final dar = MediaQuery.of(context).size.width < 600;
-    final aktif = _ilanlar.where((i) => !i.teslimEdildi).length;
-    final teslim = _ilanlar.where((i) => i.teslimEdildi).length;
-
+  Widget _aramaKutusu() {
     return Container(
-      width: double.infinity,
-      clipBehavior: Clip.antiAlias,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [morKoyu, morRengi, morAcik],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+      height: 48,
+      padding: const EdgeInsets.only(left: 18, right: 6),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(30),
+        border: Border.all(color: const Color(0xFFDDDDDD)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x14000000),
+            blurRadius: 10,
+            offset: Offset(0, 3),
+          ),
+        ],
       ),
-      child: Stack(
+      child: Row(
         children: [
-          Positioned(top: -70, right: -50, child: _daire(240, 28)),
-          Positioned(top: 130, right: 90, child: _daire(90, 20)),
-          Positioned(bottom: -90, left: -60, child: _daire(230, 18)),
-          Padding(
-            padding: EdgeInsets.only(
-              top: MediaQuery.of(context).padding.top + 12,
-              bottom: 36,
-            ),
-            child: Ortala(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const MakuLogo(),
-                      const SizedBox(width: 12),
-                      const Expanded(
-                        child: Text(
-                          'Kayıp Eşya',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'Yenile',
-                        icon: const Icon(Icons.refresh, color: Colors.white),
-                        onPressed: _yukle,
-                      ),
-                      const MesajButonu(),
-                      _profilButonu(),
-                    ],
-                  ),
-                  const SizedBox(height: 32),
-                  Belirme(
-                    child: Text(
-                      "MAKÜ'de kaybolan eşyalar\nsahiplerine ulaşsın.",
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: dar ? 30 : 42,
-                        fontWeight: FontWeight.w800,
-                        height: 1.15,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  const Belirme(
-                    sira: 1,
-                    child: Text('MAKÜ kampüsünde kaybolan ve bulunan eşyalar için ilan sitesi.'
-                      ,
-                      style: TextStyle(color: Colors.white70, fontSize: 16),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Belirme(
-                    sira: 2,
-                    child: Text(
-                      '$aktif aktif ilan  ·  $teslim teslim edildi',
-                      style: const TextStyle(
-                        color: Colors.white70,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 720),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            onChanged: (v) => setState(() => _arama = v.trim()),
-                            decoration: InputDecoration(
-                              hintText: 'Eşya, renk veya yer ara...',
-                              filled: true,
-                              fillColor: Colors.white,
-                              prefixIcon: const Icon(Icons.search),
-                              contentPadding:
-                                  const EdgeInsets.symmetric(vertical: 16),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(8),
-                                borderSide: BorderSide.none,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.white,
-                            side: const BorderSide(color: Colors.white70),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 18,
-                              vertical: 16,
-                            ),
-                          ),
-                          onPressed: _filtrePaneliAc,
-                          icon: const Icon(Icons.tune),
-                          label: Text(
-                            _filtreSayisi > 0
-                                ? 'Filtrele ($_filtreSayisi)'
-                                : 'Filtrele',
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  Wrap(
-                    spacing: 12,
-                    runSpacing: 12,
-                    children: [
-                      FilledButton.icon(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          foregroundColor: morRengi,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 24,
-                            vertical: 16,
-                          ),
-                        ),
-                        onPressed: () => _ilanVer(true),
-                        icon: const Icon(Icons.search_off),
-                        label: const Text(
-                          'Kaybettim',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 16,
-                          ),
-                        ),
-                      ),
-                      OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.white,
-                          side: const BorderSide(color: Colors.white, width: 1.5),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 24,
-                            vertical: 16,
-                          ),
-                        ),
-                        onPressed: () => _ilanVer(false),
-                        icon: const Icon(Icons.back_hand),
-                        label: const Text(
-                          'Buldum',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 16,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+          Expanded(
+            child: TextField(
+              onChanged: (v) => setState(() => _arama = v.trim()),
+              textAlignVertical: TextAlignVertical.center,
+              decoration: const InputDecoration(
+                hintText: 'Eşya, renk veya yer ara',
+                border: InputBorder.none,
+                isDense: true,
               ),
             ),
+          ),
+          Container(
+            width: 36,
+            height: 36,
+            decoration: const BoxDecoration(
+              color: morRengi,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Icons.search, color: Colors.white, size: 20),
           ),
         ],
       ),
     );
   }
 
+  Widget _ilanVerMenusu(bool dar) {
+    return PopupMenuButton<bool>(
+      tooltip: 'İlan ver',
+      offset: const Offset(0, 48),
+      onSelected: _ilanVer,
+      itemBuilder: (_) => const [
+        PopupMenuItem(value: true, child: Text('Eşyamı kaybettim')),
+        PopupMenuItem(value: false, child: Text('Bir eşya buldum')),
+      ],
+      child: dar
+          ? const Padding(
+              padding: EdgeInsets.all(10),
+              child: Icon(Icons.add_circle_outline, color: koyuYazi),
+            )
+          : const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              child: Text(
+                'İlan ver',
+                style: TextStyle(fontWeight: FontWeight.w700, color: koyuYazi),
+              ),
+            ),
+    );
+  }
+
+  Widget _profilDugmesi(bool dar) {
+    final girisVar = Supabase.instance.client.auth.currentSession != null;
+    return InkWell(
+      borderRadius: BorderRadius.circular(30),
+      onTap: () {
+        if (girisVar) {
+          Navigator.push<void>(
+            context,
+            yumusakGecis<void>(const ProfilSayfasi()),
+          );
+        } else {
+          girisGerekli(context);
+        }
+      },
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(30),
+          border: Border.all(color: const Color(0xFFDDDDDD)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.menu, size: 18, color: koyuYazi),
+            const SizedBox(width: 8),
+            Icon(
+              girisVar ? Icons.account_circle : Icons.account_circle_outlined,
+              size: 30,
+              color: girisVar ? morRengi : griYazi,
+            ),
+            if (!girisVar && !dar)
+              const Padding(
+                padding: EdgeInsets.only(left: 6, right: 8),
+                child: Text(
+                  'Giriş yap',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: koyuYazi,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  AppBar _ustCubuk(bool dar) {
+    return AppBar(
+      toolbarHeight: 72,
+      backgroundColor: Colors.white,
+      surfaceTintColor: Colors.transparent,
+      automaticallyImplyLeading: false,
+      centerTitle: false,
+      titleSpacing: 20,
+      title: Row(
+        children: [
+          const MakuLogo(yukseklik: 28),
+          const SizedBox(width: 10),
+          Flexible(
+            child: Text(
+              'Kayıp Eşya',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: morRengi,
+                fontSize: dar ? 17 : 20,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          if (!dar)
+            Expanded(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 480),
+                  child: _aramaKutusu(),
+                ),
+              ),
+            ),
+        ],
+      ),
+      actions: [
+        _ilanVerMenusu(dar),
+        const MesajButonu(renk: koyuYazi),
+        const SizedBox(width: 4),
+        _profilDugmesi(dar),
+        const SizedBox(width: 16),
+      ],
+      bottom: const PreferredSize(
+        preferredSize: Size.fromHeight(1),
+        child: Divider(height: 1, color: cizgiRengi),
+      ),
+    );
+  }
+
+  // ---- Başlık alanı (Etsy tarzı) ----
+
+  Widget _kolaj(List<Ilan> son) {
+    final adet = son.length < 3 ? son.length : 3;
+    const acilar = <double>[-0.07, 0.05, -0.03];
+    const konumlar = <Offset>[Offset(0, 40), Offset(110, 0), Offset(215, 60)];
+
+    return SizedBox(
+      width: 360,
+      height: 280,
+      child: Stack(
+        children: [
+          for (var i = 0; i < adet; i++)
+            Positioned(
+              left: konumlar[i].dx,
+              top: konumlar[i].dy,
+              child: Transform.rotate(
+                angle: acilar[i],
+                child: GestureDetector(
+                  onTap: () => _detayAc(son[i]),
+                  child: Container(
+                    width: 140,
+                    height: 190,
+                    padding: const EdgeInsets.all(5),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x26000000),
+                          blurRadius: 18,
+                          offset: Offset(0, 8),
+                        ),
+                      ],
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: IlanGorseli(ilan: son[i], ikonBoyutu: 40),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _banner(bool dar, List<Ilan> son) {
+    final aktif = _ilanlar.where((i) => !i.teslimEdildi).length;
+    final teslim = _ilanlar.where((i) => i.teslimEdildi).length;
+
+    return Container(
+      width: double.infinity,
+      color: const Color(0xFFF4EEFA),
+      child: Ortala(
+        child: Padding(
+          padding: EdgeInsets.symmetric(vertical: dar ? 28 : 48),
+          child: Row(
+            children: [
+              Expanded(
+                flex: 5,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Belirme(
+                      child: Text(
+                        "MAKÜ'de kaybolan eşyalar\nsahiplerine ulaşsın.",
+                        style: TextStyle(
+                          fontSize: dar ? 30 : 44,
+                          fontWeight: FontWeight.w800,
+                          height: 1.12,
+                          color: morKoyu,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    const Belirme(
+                      sira: 1,
+                      child: Text(
+                        'MAKÜ kampüsünde kaybolan ve bulunan eşyalar için ilan sitesi. '
+                        'Kaybettiysen ilan ver, bulduysan paylaş.',
+                        style: TextStyle(
+                          fontSize: 16,
+                          height: 1.4,
+                          color: Color(0xFF5A4B6B),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    if (dar) ...[
+                      _aramaKutusu(),
+                      const SizedBox(height: 16),
+                    ],
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 12,
+                      children: [
+                        FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: morRengi,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 24,
+                              vertical: 16,
+                            ),
+                          ),
+                          onPressed: () => _ilanVer(true),
+                          icon: const Icon(Icons.search_off),
+                          label: const Text(
+                            'Kaybettim',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
+                          ),
+                        ),
+                        OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: morRengi,
+                            backgroundColor: Colors.white,
+                            side: const BorderSide(color: morRengi, width: 1.5),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 24,
+                              vertical: 16,
+                            ),
+                          ),
+                          onPressed: () => _ilanVer(false),
+                          icon: const Icon(Icons.back_hand_outlined),
+                          label: const Text(
+                            'Buldum',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      '$aktif aktif ilan  ·  $teslim teslim edildi',
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF5A4B6B),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (!dar && son.isNotEmpty)
+                Expanded(flex: 4, child: Center(child: _kolaj(son))),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ---- Liste bölümü ----
+
+  Widget _filtreDugmesi() {
+    final var_ = _filtreSayisi > 0;
+    return OutlinedButton.icon(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: koyuYazi,
+        side: BorderSide(
+          color: var_ ? koyuYazi : const Color(0xFFDDDDDD),
+          width: var_ ? 1.5 : 1,
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      onPressed: _filtrePaneliAc,
+      icon: const Icon(Icons.tune, size: 18),
+      label: Text(var_ ? 'Filtreler · $_filtreSayisi' : 'Filtreler'),
+    );
+  }
+
+  Widget _kategoriSatiri() {
+    final ogeler = <Widget>[
+      KategoriSekmesi(
+        ad: 'Tümü',
+        ikon: Icons.apps,
+        secili: _kategori == null,
+        onTap: () => setState(() => _kategori = null),
+      ),
+      for (final k in kategoriler)
+        KategoriSekmesi(
+          ad: k,
+          ikon: kategoriIkonlari[k] ?? Icons.category_outlined,
+          secili: _kategori == k,
+          onTap: () => setState(() => _kategori = _kategori == k ? null : k),
+        ),
+    ];
+
+    return Row(
+      children: [
+        Expanded(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final o in ogeler)
+                  Padding(padding: const EdgeInsets.only(right: 22), child: o),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        _filtreDugmesi(),
+      ],
+    );
+  }
+
+  Widget _durumPili(String yazi, int deger) {
+    final aktif = _sekme == deger;
+    return InkWell(
+      borderRadius: BorderRadius.circular(30),
+      onTap: () => setState(() => _sekme = deger),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        decoration: BoxDecoration(
+          color: aktif ? morRengi : Colors.white,
+          borderRadius: BorderRadius.circular(30),
+          border: Border.all(
+            color: aktif ? morRengi : const Color(0xFFDDDDDD),
+          ),
+        ),
+        child: Text(
+          yazi,
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: aktif ? Colors.white : koyuYazi,
+          ),
+        ),
+      ),
+    );
+  }
+
+  // Çerçevesiz, fotoğraf ağırlıklı ilan ızgarası
+  Widget _ilanIzgarasi(List<Ilan> liste) {
+    return LayoutBuilder(
+      builder: (context, kisit) {
+        const bosluk = 20.0;
+        final sutun = (kisit.maxWidth / 250).floor().clamp(2, 5);
+        final genislik = (kisit.maxWidth - bosluk * (sutun - 1)) / sutun;
+        return Wrap(
+          spacing: bosluk,
+          runSpacing: 28,
+          children: [
+            for (var i = 0; i < liste.length; i++)
+              SizedBox(
+                width: genislik,
+                child: Belirme(
+                  key: ValueKey(liste[i].id ?? i),
+                  sira: i,
+                  child: IlanKarti(
+                    ilan: liste[i],
+                    onTap: () => _detayAc(liste[i]),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _altBilgi() {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 24),
+      padding: const EdgeInsets.fromLTRB(0, 28, 0, 100),
+      decoration: const BoxDecoration(
+        color: Color(0xFFF7F7F7),
+        border: Border(top: BorderSide(color: cizgiRengi)),
+      ),
+      child: Ortala(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'MAKÜ Kayıp Eşya',
+              style: TextStyle(fontWeight: FontWeight.w800, color: koyuYazi),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'MAKÜ kampüsünde kaybolan ve bulunan eşyaların ilan sitesi.',
+              style: TextStyle(fontSize: 13, color: griYazi),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 20,
+              children: [
+                InkWell(
+                  onTap: () => _ilanVer(true),
+                  child: const Text(
+                    'Eşyamı kaybettim',
+                    style: TextStyle(
+                      color: morRengi,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+                InkWell(
+                  onTap: () => _ilanVer(false),
+                  child: const Text(
+                    'Bir eşya buldum',
+                    style: TextStyle(
+                      color: morRengi,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final dar = MediaQuery.of(context).size.width < 800;
     final liste = _filtreli;
     final noktalar = _noktalar(liste);
-
-    final kategoriEtiketleri = [
-      'Tümü (${_kategoriAdedi(null)})',
-      for (final k in kategoriler) '$k (${_kategoriAdedi(k)})',
-    ];
-    final kategoriSecili =
-        _kategori == null ? 0 : kategoriler.indexOf(_kategori!) + 1;
+    final son = _ilanlar.where((i) => !i.teslimEdildi).take(3).toList();
 
     Widget icerik;
     if (_yukleniyor) {
@@ -1058,77 +1391,72 @@ class _AnaSayfaState extends State<AnaSayfa> {
         ],
       );
     } else {
-      icerik = GridView.builder(
+      icerik = KeyedSubtree(
         key: const ValueKey('liste'),
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        padding: EdgeInsets.zero,
-        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-          maxCrossAxisExtent: 560,
-          mainAxisExtent: 113,
-          crossAxisSpacing: 40,
-          mainAxisSpacing: 0,
-        ),
-        itemCount: liste.length,
-        itemBuilder: (context, i) => Belirme(
-          key: ValueKey(liste[i].id ?? i),
-          sira: i,
-          child: IlanSatiri(ilan: liste[i], onTap: () => _detayAc(liste[i])),
-        ),
+        child: _ilanIzgarasi(liste),
       );
     }
 
     return Scaffold(
+      appBar: _ustCubuk(dar),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => setState(() => _haritada = !_haritada),
+        backgroundColor: const Color(0xFF222222),
+        foregroundColor: Colors.white,
+        icon: Icon(
+          _haritada ? Icons.view_agenda_outlined : Icons.map_outlined,
+        ),
+        label: Text(_haritada ? 'Listeyi göster' : 'Haritayı göster'),
+      ),
       body: ListView(
         padding: EdgeInsets.zero,
         children: [
-          _baslikBolumu(),
+          _banner(dar, son),
           Ortala(
             child: Padding(
-              padding: const EdgeInsets.only(top: 28, bottom: 32),
+              padding: const EdgeInsets.only(top: 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  bolumEtiketi('Kategori'),
-                  SekmeSatiri(
-                    kaydir: true,
-                    etiketler: kategoriEtiketleri,
-                    secili: kategoriSecili,
-                    onChanged: (i) => setState(
-                      () => _kategori = i == 0 ? null : kategoriler[i - 1],
-                    ),
-                  ),
+                  _kategoriSatiri(),
                   const Divider(height: 1, color: cizgiRengi),
                   const SizedBox(height: 22),
                   Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      Expanded(
-                        child: SekmeSatiri(
-                          etiketler: const ['Tümü', 'Kayıp', 'Bulundu'],
-                          secili: _sekme,
-                          onChanged: (i) => setState(() => _sekme = i),
+                      const Text(
+                        'Son ilanlar',
+                        style: TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w800,
+                          color: koyuYazi,
                         ),
                       ),
-                      const SizedBox(width: 16),
-                      SekmeSatiri(
-                        etiketler: const ['Liste', 'Harita'],
-                        secili: _haritada ? 1 : 0,
-                        onChanged: (i) => setState(() => _haritada = i == 1),
+                      const SizedBox(width: 10),
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 3),
+                        child: Text(
+                          '${liste.length} ilan',
+                          style: const TextStyle(
+                            fontSize: 14,
+                            color: griYazi,
+                          ),
+                        ),
                       ),
                     ],
                   ),
-                  const Divider(height: 1, color: cizgiRengi),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    child: Text(
-                      '${liste.length} ilan',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: Colors.black54,
-                      ),
-                    ),
+                  const SizedBox(height: 14),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      _durumPili('Tümü', 0),
+                      _durumPili('Kayıp', 1),
+                      _durumPili('Bulundu', 2),
+                    ],
                   ),
+                  const SizedBox(height: 22),
                   if (_yukleHatasi != null)
                     Container(
                       width: double.infinity,
@@ -1165,42 +1493,35 @@ class _AnaSayfaState extends State<AnaSayfa> {
                       child: icerik,
                     ),
                   ),
-                  const SizedBox(height: 32),
-                  const Center(
-                    child: Text(
-                      'Bu site bir ders projesidir ve resmî bir üniversite hizmeti değildir.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.black45, fontSize: 12),
-                    ),
-                  ),
                 ],
               ),
             ),
           ),
+          _altBilgi(),
         ],
       ),
     );
   }
 }
 
-// Çerçevesiz ilan satırı: küçük fotoğraf, bilgiler, altta ince çizgi
-class IlanSatiri extends StatefulWidget {
+// Airbnb tarzı ilan: büyük yuvarlak fotoğraf, altında çerçevesiz yazı
+class IlanKarti extends StatefulWidget {
   final Ilan ilan;
   final VoidCallback onTap;
 
-  const IlanSatiri({super.key, required this.ilan, required this.onTap});
+  const IlanKarti({super.key, required this.ilan, required this.onTap});
 
   @override
-  State<IlanSatiri> createState() => _IlanSatiriState();
+  State<IlanKarti> createState() => _IlanKartiState();
 }
 
-class _IlanSatiriState extends State<IlanSatiri> {
+class _IlanKartiState extends State<IlanKarti> {
   bool _ust = false;
 
   @override
   Widget build(BuildContext context) {
     final ilan = widget.ilan;
-    Widget gorsel = IlanGorseli(ilan: ilan, ikonBoyutu: 32);
+    Widget gorsel = IlanGorseli(ilan: ilan, ikonBoyutu: 40);
     if (ilan.id != null) {
       gorsel = Hero(tag: 'gorsel-${ilan.id}', child: gorsel);
     }
@@ -1209,63 +1530,72 @@ class _IlanSatiriState extends State<IlanSatiri> {
       cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _ust = true),
       onExit: (_) => setState(() => _ust = false),
-      child: InkWell(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: widget.onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
-          decoration: BoxDecoration(
-            color: _ust ? const Color(0xFFF8F4FC) : Colors.transparent,
-            border: const Border(bottom: BorderSide(color: cizgiRengi)),
-          ),
-          child: Row(
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: SizedBox(width: 88, height: 88, child: gorsel),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AspectRatio(
+              aspectRatio: 20 / 19,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: Stack(
+                  fit: StackFit.expand,
                   children: [
-                    DurumNoktasi(ilan: ilan, boyut: 12),
-                    const SizedBox(height: 4),
-                    Text(
-                      ilan.baslik,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                      ),
+                    AnimatedScale(
+                      scale: _ust ? 1.06 : 1.0,
+                      duration: const Duration(milliseconds: 300),
+                      curve: Curves.easeOut,
+                      child: gorsel,
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${ilan.yer} · ${tarihYaz(ilan.tarih)}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: Colors.black54,
-                      ),
-                    ),
-                    Text(
-                      '${ilan.kategori} · ${ilan.renk}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: Colors.black38,
+                    Positioned(
+                      top: 10,
+                      left: 10,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(20),
+                          boxShadow: const [
+                            BoxShadow(color: Color(0x22000000), blurRadius: 6),
+                          ],
+                        ),
+                        child: DurumNoktasi(ilan: ilan, boyut: 12),
                       ),
                     ),
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right, color: Colors.black26),
-            ],
-          ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              ilan.baslik,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: koyuYazi,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              '${ilan.yer} · ${tarihYaz(ilan.tarih)}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 14, color: griYazi),
+            ),
+            Text(
+              '${ilan.kategori} · ${ilan.renk}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 13, color: Colors.black38),
+            ),
+          ],
         ),
       ),
     );
@@ -1435,7 +1765,7 @@ class _IlanOlusturSayfasiState extends State<IlanOlusturSayfasi> {
       children: [
         if (bytes != null) ...[
           ClipRRect(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(14),
             child: Stack(
               children: [
                 Image.memory(
@@ -1621,7 +1951,7 @@ class _IlanDetaySayfasiState extends State<IlanDetaySayfasi> {
             width: 96,
             child: Text(
               baslik,
-              style: const TextStyle(color: Colors.black54, fontSize: 14),
+              style: const TextStyle(color: griYazi, fontSize: 14),
             ),
           ),
           Expanded(
@@ -1681,9 +2011,82 @@ class _IlanDetaySayfasiState extends State<IlanDetaySayfasi> {
     );
   }
 
+  // Airbnb'deki rezervasyon kartı gibi: işlem düğmesi bu kartta
+  Widget _islemKarti(Ilan ilan, bool benimIlanim) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFDDDDDD)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x1A000000),
+            blurRadius: 24,
+            offset: Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            ilan.kayipMi ? 'Bu eşyayı gördün mü?' : 'Bu eşya senin mi?',
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            ilan.kayipMi
+                ? 'Eşyayı bulduysan ilan sahibine haber ver.'
+                : 'Sahibi olduğunu doğrulayarak ilan sahibine ulaş.',
+            style: const TextStyle(fontSize: 14, color: griYazi),
+          ),
+          const SizedBox(height: 16),
+          if (!benimIlanim)
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: ilan.teslimEdildi ? null : _iletisimeGec,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  child: Text(
+                    ilan.kayipMi ? 'Bu eşyayı buldum' : 'Bu eşya benim',
+                    style: const TextStyle(fontSize: 16),
+                  ),
+                ),
+              ),
+            ),
+          if (benimIlanim) ...[
+            const Text(
+              'Bu senin ilanın.',
+              style: TextStyle(color: griYazi),
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(
+                onPressed: ilan.teslimEdildi ? null : _teslimEdildiYap,
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 14),
+                  child: Text('Teslim edildi olarak işaretle'),
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+          const Text(
+            'Telefon numaran ve e-postan paylaşılmaz.',
+            style: TextStyle(fontSize: 12, color: griYazi),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final ilan = widget.ilan;
+    final genis = MediaQuery.of(context).size.width >= 900;
     final benimIlanim = ilan.userId != null &&
         ilan.userId == Supabase.instance.client.auth.currentUser?.id;
     final enlem = ilan.enlem;
@@ -1696,119 +2099,111 @@ class _IlanDetaySayfasiState extends State<IlanDetaySayfasi> {
       gorsel = Hero(tag: 'gorsel-${ilan.id}', child: gorsel);
     }
 
+    final sol = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: SizedBox(height: genis ? 380 : 280, child: gorsel),
+        ),
+        const SizedBox(height: 18),
+        DurumNoktasi(ilan: ilan),
+        const SizedBox(height: 6),
+        Text(
+          ilan.baslik,
+          style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 16),
+        const Divider(height: 1, color: cizgiRengi),
+        _bilgiSatiri('Kategori', ilan.kategori),
+        _bilgiSatiri('Renk', ilan.renk),
+        _bilgiSatiri('Yer', ilan.yer),
+        _bilgiSatiri('Tarih', tarihYaz(ilan.tarih)),
+        if (ilan.aciklama.isNotEmpty) ...[
+          const SizedBox(height: 22),
+          bolumEtiketi('Açıklama'),
+          Text(
+            ilan.aciklama,
+            style: const TextStyle(fontSize: 15, height: 1.4),
+          ),
+        ],
+        if (konum != null) ...[
+          const SizedBox(height: 22),
+          bolumEtiketi('Konum'),
+          MiniHarita(
+            konum: konum,
+            yukseklik: 200,
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) =>
+                    HaritaSecici(baslangic: konum, sadeceGoster: true),
+              ),
+            ),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Büyütmek için haritaya dokun.',
+            style: TextStyle(fontSize: 12, color: Colors.black54),
+          ),
+        ],
+        if (!ilan.kayipMi && ilan.dogrulamaSorusu.isNotEmpty) ...[
+          const SizedBox(height: 22),
+          Container(
+            padding: const EdgeInsets.fromLTRB(14, 4, 0, 4),
+            decoration: const BoxDecoration(
+              border: Border(left: BorderSide(color: morRengi, width: 3)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Sahibini doğrulama sorusu',
+                  style: TextStyle(fontSize: 12, color: Colors.black54),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  ilan.dogrulamaSorusu,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+
+    final islem = _islemKarti(ilan, benimIlanim);
+
     return Scaffold(
       appBar: AppBar(title: const Text('İlan detayı')),
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
+          constraints: BoxConstraints(maxWidth: genis ? 1080 : 720),
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
             children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: SizedBox(height: 280, child: gorsel),
-              ),
-              const SizedBox(height: 18),
-              DurumNoktasi(ilan: ilan),
-              const SizedBox(height: 6),
-              Text(
-                ilan.baslik,
-                style: const TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w800,
+              if (genis)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: sol),
+                    const SizedBox(width: 40),
+                    SizedBox(width: 340, child: islem),
+                  ],
+                )
+              else
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    sol,
+                    const SizedBox(height: 24),
+                    islem,
+                  ],
                 ),
-              ),
-              const SizedBox(height: 16),
-              const Divider(height: 1, color: cizgiRengi),
-              _bilgiSatiri('Kategori', ilan.kategori),
-              _bilgiSatiri('Renk', ilan.renk),
-              _bilgiSatiri('Yer', ilan.yer),
-              _bilgiSatiri('Tarih', tarihYaz(ilan.tarih)),
-              if (ilan.aciklama.isNotEmpty) ...[
-                const SizedBox(height: 22),
-                bolumEtiketi('Açıklama'),
-                Text(
-                  ilan.aciklama,
-                  style: const TextStyle(fontSize: 15, height: 1.4),
-                ),
-              ],
-              if (konum != null) ...[
-                const SizedBox(height: 22),
-                bolumEtiketi('Konum'),
-                MiniHarita(
-                  konum: konum,
-                  yukseklik: 200,
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) =>
-                          HaritaSecici(baslangic: konum, sadeceGoster: true),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Büyütmek için haritaya dokun.',
-                  style: TextStyle(fontSize: 12, color: Colors.black54),
-                ),
-              ],
-              if (!ilan.kayipMi && ilan.dogrulamaSorusu.isNotEmpty) ...[
-                const SizedBox(height: 22),
-                Container(
-                  padding: const EdgeInsets.fromLTRB(14, 4, 0, 4),
-                  decoration: const BoxDecoration(
-                    border: Border(left: BorderSide(color: morRengi, width: 3)),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Sahibini doğrulama sorusu',
-                        style: TextStyle(fontSize: 12, color: Colors.black54),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        ilan.dogrulamaSorusu,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      const Text(
-                        'Cevabı "Bu eşya benim" diyerek ilan sahibine gönderebilirsin.',
-                        style: TextStyle(fontSize: 12, color: Colors.black54),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-              const SizedBox(height: 28),
-              if (!benimIlanim)
-                FilledButton(
-                  onPressed: ilan.teslimEdildi ? null : _iletisimeGec,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    child: Text(
-                      ilan.kayipMi ? 'Bu eşyayı buldum' : 'Bu eşya benim',
-                      style: const TextStyle(fontSize: 16),
-                    ),
-                  ),
-                ),
-              if (benimIlanim) ...[
-                const Text(
-                  'Bu senin ilanın.',
-                  style: TextStyle(color: Colors.black54),
-                ),
-                const SizedBox(height: 10),
-                OutlinedButton(
-                  onPressed: ilan.teslimEdildi ? null : _teslimEdildiYap,
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 14),
-                    child: Text('Teslim edildi olarak işaretle'),
-                  ),
-                ),
-              ],
             ],
           ),
         ),

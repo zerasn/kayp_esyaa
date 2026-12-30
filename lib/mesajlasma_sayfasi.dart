@@ -79,7 +79,9 @@ Widget _panel({required Widget child, Color? renk}) {
 // ---------------------------------------------------------------
 
 class MesajButonu extends StatefulWidget {
-  const MesajButonu({super.key});
+  final Color renk;
+
+  const MesajButonu({super.key, this.renk = Colors.white});
 
   @override
   State<MesajButonu> createState() => _MesajButonuState();
@@ -143,7 +145,7 @@ class _MesajButonuState extends State<MesajButonu> {
       icon: Badge(
         isLabelVisible: _bekleyen > 0,
         label: Text('$_bekleyen'),
-        child: const Icon(Icons.chat_bubble_outline, color: Colors.white),
+               child: Icon(Icons.chat_bubble_outline, color: widget.renk),
       ),
     );
   }
