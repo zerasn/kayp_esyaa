@@ -1106,10 +1106,7 @@ class _AnaSayfaState extends State<AnaSayfa> {
                   children: [
                     // Mobilde kolajı başlığın üstüne al; metin ve arama
                     // alanından kopuk biçimde en altta kalmasın.
-                    if (dar) ...[
-                      Center(child: _kolaj(son, olcek: 0.72)),
-                      const SizedBox(height: 18),
-                    ],
+                    
                     Belirme(
                       child: Text(
                         "MAKÜ'de kaybolan eşyalar\nsahiplerine ulaşsın.",
